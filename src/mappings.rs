@@ -5,7 +5,7 @@ use mirajazz::{
 
 // AMPGD6 in hex would be... but we'll use a unique namespace
 // Must be unique between all the plugins, 2 characters long and match `DeviceNamespace` field in `manifest.json`
-pub const DEVICE_NAMESPACE: &str = "99";
+pub const DEVICE_NAMESPACE: &str = "d6";
 
 pub const ROW_COUNT: usize = 3;
 pub const COL_COUNT: usize = 5;
@@ -19,17 +19,18 @@ pub enum Kind {
 
 pub const FIFINE_VID: u16 = 0x3142;
 pub const AMPGD6_PID: u16 = 0x0007;
+pub const AMPGD6_PID_ALT: u16 = 0x0060;
 
-// Map all queries to usage page 65440 and usage id 1 for now
 pub const AMPGD6_QUERY: DeviceQuery = DeviceQuery::new(65440, 1, FIFINE_VID, AMPGD6_PID);
+pub const AMPGD6_QUERY_ALT: DeviceQuery = DeviceQuery::new(65440, 1, FIFINE_VID, AMPGD6_PID_ALT);
 
-pub const QUERIES: [DeviceQuery; 1] = [
+pub const QUERIES: [DeviceQuery; 2] = [
     AMPGD6_QUERY,
+    AMPGD6_QUERY_ALT,
 ];
 
 /// Returns correct image format for device kind and key
 pub fn get_image_format_for_key(kind: &Kind, _key: u8) -> ImageFormat {
-    // AMPGD6 doesn't need rotation or mirroring - images are displayed normally
     let size = if kind.protocol_version() == 1 {
         (85, 85)
     } else {
@@ -39,8 +40,8 @@ pub fn get_image_format_for_key(kind: &Kind, _key: u8) -> ImageFormat {
     ImageFormat {
         mode: ImageMode::JPEG,
         size,
-        rotation: ImageRotation::Rot180, // AMPGD6 needs 180° rotation
-        mirror: ImageMirroring::None,  // No mirroring needed for AMPGD6
+        rotation: ImageRotation::Rot180,
+        mirror: ImageMirroring::None,
     }
 }
 
@@ -49,7 +50,7 @@ impl Kind {
     pub fn from_vid_pid(vid: u16, pid: u16) -> Option<Self> {
         match vid {
             FIFINE_VID => match pid {
-                AMPGD6_PID => Some(Kind::AMPGD6),
+                AMPGD6_PID | AMPGD6_PID_ALT => Some(Kind::AMPGD6),
                 _ => None,
             },
             _ => None,
@@ -59,7 +60,7 @@ impl Kind {
     /// Returns protocol version for device
     pub fn protocol_version(&self) -> usize {
         match self {
-            Self::AMPGD6 => 1, // Back to version 1 - the error might be related to button count or initialization
+            Self::AMPGD6 => 2,
         }
     }
 
